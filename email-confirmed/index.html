@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f172a">
+<title>Email confirmed · Faustus Academy</title>
+<link rel="stylesheet" href="../assets/auth.css">
+</head>
+<body>
+
+<header class="brand">
+  <div class="lotus" role="img" aria-label="Faustus Academy"></div>
+  <div class="wordmark">Faustus Academy</div>
+</header>
+
+<main class="card">
+  <section class="state" id="done-state" hidden>
+    <div class="seal ok" aria-hidden="true">
+      <svg viewBox="0 0 28 28"><path d="M7 14.5l4.6 4.6L21 9.5" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h1>Welcome to Faustus Academy</h1>
+    <p class="lead">Your email is confirmed. Open the app and log in to begin your first lesson, on us.</p>
+    <a class="button" href="faustusacademy://">Open Faustus Academy</a>
+    <p class="note">On another device? Open the app on your iPhone and log in there.</p>
+  </section>
+
+  <section class="state" id="expired-state" hidden>
+    <div class="seal" aria-hidden="true">
+      <svg viewBox="0 0 28 28"><path d="M14 8.5v7M14 19.5v.01" fill="none" stroke="#d9b779" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </div>
+    <h1>This link has expired</h1>
+    <p class="lead">It may have been used already. If you confirmed your email before, simply log in to the app.</p>
+    <a class="button" href="faustusacademy://">Open Faustus Academy</a>
+    <p class="note">Still stuck? Write to <a href="mailto:faustusacademy@gmail.com">faustusacademy@gmail.com</a></p>
+  </section>
+</main>
+
+<footer>
+  <a href="../">Help and support</a> &nbsp;·&nbsp; <a href="https://mederyaasan.github.io/faustusacademy-privacy/">Privacy policy</a>
+</footer>
+
+<script>
+  // Supabase sends errors after "#" or "?". The session it adds is not needed here: the student
+  // logs in to the app, so it never stays in the address bar or the history.
+  const params = new URLSearchParams(location.hash.slice(1) || location.search.slice(1))
+  history.replaceState(null, "", location.pathname)
+  const id = params.get("error") ? "expired-state" : "done-state"
+  for (const state of document.querySelectorAll(".state")) state.hidden = state.id !== id
+</script>
+</body>
+</html>

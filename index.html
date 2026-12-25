@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Faustus Academy — Support</title>
+<script>
+  // An email link that lands here, as Supabase's fallback address, goes on to its own page.
+  (function () {
+    var link = location.hash || location.search
+    if (/type=recovery/.test(link)) location.replace("reset-password/" + location.hash + location.search)
+    else if (/type=signup|type=email/.test(link)) location.replace("email-confirmed/" + location.hash + location.search)
+    else if (/error_code=otp_expired/.test(link)) location.replace("reset-password/" + location.hash + location.search)
+  })()
+</script>
 <style>
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;

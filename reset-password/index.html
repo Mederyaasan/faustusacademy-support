@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f172a">
+<title>Choose a new password · Faustus Academy</title>
+<link rel="stylesheet" href="../assets/auth.css">
+</head>
+<body>
+
+<header class="brand">
+  <div class="lotus" role="img" aria-label="Faustus Academy"></div>
+  <div class="wordmark">Faustus Academy</div>
+</header>
+
+<main class="card">
+  <!-- Opened from the email: choose the new password. -->
+  <section class="state" id="form-state" hidden>
+    <h1>Choose a new password</h1>
+    <p class="lead">Pick something memorable and private. You'll use it to log in to Faustus Academy.</p>
+
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="password">New password</label>
+        <input id="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required>
+        <button class="reveal" type="button" data-for="password" aria-label="Show password">Show</button>
+      </div>
+      <div class="field">
+        <label for="confirm">Confirm new password</label>
+        <input id="confirm" type="password" autocomplete="new-password" placeholder="Type it once more" required>
+        <button class="reveal" type="button" data-for="confirm" aria-label="Show password">Show</button>
+      </div>
+
+      <ul class="rules" aria-live="polite">
+        <li id="rule-length">At least 8 characters</li>
+        <li id="rule-match">Both passwords match</li>
+      </ul>
+
+      <p class="error" id="error" role="alert"></p>
+      <button class="button" id="submit" type="submit" disabled>Update password</button>
+    </form>
+  </section>
+
+  <!-- The password is saved. -->
+  <section class="state" id="done-state" hidden>
+    <div class="seal ok" aria-hidden="true">
+      <svg viewBox="0 0 28 28"><path d="M7 14.5l4.6 4.6L21 9.5" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h1>Your password is updated</h1>
+    <p class="lead">Everything is in place. Open Faustus Academy and log in with your new password.</p>
+    <a class="button" id="open-app" href="faustusacademy://">Open Faustus Academy</a>
+    <p class="note">On another device? Open the app on your iPhone and log in there.</p>
+  </section>
+
+  <!-- The link was used already, has expired, or was opened without its key. -->
+  <section class="state" id="expired-state" hidden>
+    <div class="seal" aria-hidden="true">
+      <svg viewBox="0 0 28 28"><path d="M14 8.5v7M14 19.5v.01" fill="none" stroke="#d9b779" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </div>
+    <h1>This link has expired</h1>
+    <p class="lead">For your security, each reset link works once and only for a short time. Request a new one in the app: on the log in screen, tap <strong>Forgot password?</strong></p>
+    <a class="button" href="faustusacademy://">Open Faustus Academy</a>
+    <p class="note">Still stuck? Write to <a href="mailto:faustusacademy@gmail.com">faustusacademy@gmail.com</a></p>
+  </section>
+</main>
+
+<footer>
+  <a href="../">Help and support</a> &nbsp;·&nbsp; <a href="https://mederyaasan.github.io/faustusacademy-privacy/">Privacy policy</a>
+</footer>
+
+<script>
+  // The project's public address and key, the same ones the app ships with. They allow nothing
+  // on their own: changing the password takes the one-time session the email link carries.
+  const SUPABASE_URL = "https://fxmrborbcgzjqkrxyjjd.supabase.co"
+  const SUPABASE_ANON_KEY =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ4bXJib3JiY2d6anFrcnh5ampkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM4NTg3ODEsImV4cCI6MjA5OTQzNDc4MX0.Gu7O7B0qBs9teXtmFDrxey4xjIyGuY3IyGNNcYWAR_Y"
+  const MIN_LENGTH = 8
+
+  const $ = (id) => document.getElementById(id)
+  const show = (id) => {
+    for (const state of document.querySelectorAll(".state")) state.hidden = state.id !== id
+  }
+
+  // Supabase sends the session after "#", and errors after "#" or "?".
+  const params = new URLSearchParams(location.hash.slice(1) || location.search.slice(1))
+  const accessToken = params.get("access_token")
+  const expiresAt = Number(params.get("expires_at")) * 1000
+  // The keys never stay in the address bar, the history or a shared screenshot.
+  history.replaceState(null, "", location.pathname)
+
+  const isUsable =
+    accessToken &&
+    !params.get("error") &&
+    params.get("type") === "recovery" &&
+    (!expiresAt || expiresAt > Date.now())
+  show(isUsable ? "form-state" : "expired-state")
+
+  const password = $("password")
+  const confirm = $("confirm")
+  const submit = $("submit")
+  const error = $("error")
+
+  function check() {
+    const isLongEnough = password.value.length >= MIN_LENGTH
+    const doMatch = confirm.value.length > 0 && password.value === confirm.value
+    $("rule-length").classList.toggle("met", isLongEnough)
+    $("rule-match").classList.toggle("met", doMatch)
+    submit.disabled = !(isLongEnough && doMatch)
+    error.textContent = ""
+  }
+  password.addEventListener("input", check)
+  confirm.addEventListener("input", check)
+
+  for (const button of document.querySelectorAll(".reveal")) {
+    button.addEventListener("click", () => {
+      const input = $(button.dataset.for)
+      const isHidden = input.type === "password"
+      input.type = isHidden ? "text" : "password"
+      button.textContent = isHidden ? "Hide" : "Show"
+      button.setAttribute("aria-label", isHidden ? "Hide password" : "Show password")
+    })
+  }
+
+  const headers = {
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+  }
+
+  function messageFor(status, body) {
+    const code = body.error_code || body.code
+    if (code === "same_password")
+      return "That's your current password. Choose a new one."
+    if (code === "weak_password")
+      return body.msg || "Choose a stronger password, with letters and numbers."
+    if (status === 429) return "Too many attempts. Please wait a minute, then try again."
+    return "Something went wrong. Please try again in a moment."
+  }
+
+  $("form").addEventListener("submit", async (event) => {
+    event.preventDefault()
+    if (submit.disabled) return
+    submit.disabled = true
+    submit.classList.add("busy")
+    error.textContent = ""
+
+    let message
+    try {
+      const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({ password: password.value }),
+      })
+      if (response.ok) {
+        // Ends the one-time session of this page only. The app stays signed in where it is.
+        fetch(`${SUPABASE_URL}/auth/v1/logout?scope=local`, { method: "POST", headers }).catch(
+          () => {},
+        )
+        password.value = confirm.value = ""
+        show("done-state")
+        return
+      }
+      if (response.status === 401 || response.status === 403) {
+        show("expired-state")
+        return
+      }
+      message = messageFor(response.status, await response.json().catch(() => ({})))
+    } catch {
+      message = "You seem to be offline. Check your connection and try again."
+    }
+    submit.classList.remove("busy")
+    check()
+    error.textContent = message
+  })
+</script>
+</body>
+</html>
